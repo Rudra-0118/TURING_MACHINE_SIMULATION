@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="Interactive Turing Machine Simulator — visualize tape operations, head movements, and state transitions step-by-step. An educational tool for understanding the fundamental model of computation." />
+  <meta name="keywords" content="Turing Machine, simulator, automata, TAFL, computation, theory of computation" />
+  <title>Turing Machine Simulator</title>
+  <link rel="icon" type="image/svg+xml" href="assets/favicon.svg" />
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+
+<div id="app">
+
+  <!-- ========== Header ========== -->
+  <header class="header">
+    <div class="header-title-panel">
+      <div class="header-bar"></div>
+      <h1>Turing Machine Simulator</h1>
+      <p>Define rules, load input, watch the machine think.</p>
+    </div>
+  </header>
+
+  <!-- ========== Main Grid ========== -->
+  <div class="main-grid">
+
+    <!-- ===== Left: Rules & Config ===== -->
+    <section class="rules-panel glass-panel" id="rulesPanel">
+      <div class="panel-title">Machine Definition</div>
+
+      <!-- Preset Selector -->
+      <div class="preset-select-wrapper">
+        <select class="preset-select" id="presetSelect">
+          <option value="" disabled>— Select a preset example —</option>
+          <option value="binaryIncrement">Binary Increment</option>
+          <option value="palindromeChecker">Palindrome Checker</option>
+          <option value="unaryAddition">Unary Addition</option>
+          <option value="busyBeaver3">3-State Busy Beaver</option>
+          <option value="zeroReplacer">Replace 0s with 1s</option>
+          <option value="even1Checker">Even Number of 1s</option>
+          <option value="duplicator">String Duplicator</option>
+          <option value="binaryToUnary">Binary to Unary</option>
+        </select>
+      </div>
+
+      <div class="preset-description" id="presetDescription">
+        Select a preset or write your own transition rules below.
+      </div>
+
+      <!-- Rule Editor -->
+      <textarea
+        class="rule-editor"
+        id="ruleEditor"
+        placeholder="# Transition rules (one per line):
+# Format: state, symbol -> newState, writeSymbol, direction
+#
+# Directives:
+#   #start: q0
+#   #accept: q_accept
+#   #reject: q_reject
+#
+# Example:
+# q0, 0 -> q0, 0, R
+# q0, 1 -> q1, 1, R
+# q0, _ -> q_accept, _, S"
+        spellcheck="false"
+      ></textarea>
+
+      <!-- Validation message -->
+      <div class="validation-msg" id="validationMsg"></div>
+
+      <!-- Input Configuration -->
+      <div class="input-group">
+        <div class="input-row">
+          <span class="input-label">Input</span>
+          <input
+            type="text"
+            class="input-field"
+            id="tapeInput"
+            placeholder="e.g. 1011"
+            spellcheck="false"
+            autocomplete="off"
+          />
+        </div>
+      </div>
+
+      <!-- Load Button -->
+      <button class="btn btn-primary btn-full mt-1" id="loadBtn">
+        Load Machine
+      </button>
+
+      <!-- Help Section -->
+      <div class="help-section">
+        <div class="help-toggle" id="helpToggle">
+          <span class="chevron">▾</span>
+          <span>Syntax Reference & Keyboard Shortcuts</span>
+        </div>
+        <div class="help-content" id="helpContent">
+          <div class="help-inner">
+            <h4>Rule Syntax</h4>
+            Each transition rule on its own line:<br/>
+            <code>currentState, readSymbol -> newState, writeSymbol, direction</code><br/><br/>
+            <strong>Direction:</strong> <code>L</code> (left), <code>R</code> (right), <code>S</code> (stay)<br/>
+            <strong>Blank symbol:</strong> <code>_</code> (underscore)
+
+            <h4>Directives</h4>
+            <code>#start: q0</code> — set the start state<br/>
+            <code>#accept: q_acc</code> — set accept state(s)<br/>
+            <code>#reject: q_rej</code> — set reject state(s)<br/>
+            Comments start with <code>#</code> or <code>//</code>
+
+            <h4>Keyboard Shortcuts</h4>
+            <code>Space</code> or <code>P</code> — Play / Pause<br/>
+            <code>S</code> or <code>→</code> — Step forward<br/>
+            <code>R</code> — Reset<br/>
+            <code>L</code> — Reload machine
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===== Center Top: Tape ===== -->
+    <section class="tape-panel glass-panel" id="tapePanel">
+      <div class="panel-title">Tape</div>
+      <div class="tape-container">
+        <div class="tape-viewport" id="tapeViewport">
+          <div class="tape-cells" id="tapeCells">
+            <!-- Tape cells rendered by JS -->
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===== Center Middle: Controls ===== -->
+    <section class="controls-panel glass-panel" id="controlsPanel">
+      <div class="panel-title">Controls</div>
+      <div class="controls-row">
+        <button class="btn btn-primary" id="playBtn" disabled>Play</button>
+        <button class="btn btn-secondary" id="stepBtn" disabled>Step</button>
+        <button class="btn btn-danger btn-sm" id="resetBtn" disabled>Reset</button>
+
+        <div class="speed-control">
+          <span class="speed-label">Speed</span>
+          <input type="range" class="speed-slider" id="speedSlider" min="1" max="100" value="55" />
+          <span class="speed-value" id="speedValue">2.0/s</span>
+        </div>
+
+        <label class="cinematic-toggle" for="cinematicToggle">
+          <input type="checkbox" id="cinematicToggle" />
+          <span>Cinematic</span>
+        </label>
+      </div>
+
+      <div class="shortcut-hints">
+        <span class="hint-chip"><kbd>Space</kbd> Play/Pause</span>
+        <span class="hint-chip"><kbd>S</kbd> Step</span>
+        <span class="hint-chip"><kbd>R</kbd> Reset</span>
+        <span class="hint-chip"><kbd>L</kbd> Reload</span>
+      </div>
+
+      <div class="status-bar">
+        <div class="status-item">
+          <span class="label">Step</span>
+          <span class="value" id="stepCounter">0</span>
+        </div>
+        <div class="status-item">
+          <span class="label">State</span>
+          <span class="value state-name" id="currentStateDisplay">—</span>
+        </div>
+        <div class="status-item">
+          <span class="label">Head</span>
+          <span class="value" id="headSymbol">—</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===== Right: State Diagram ===== -->
+    <section class="diagram-panel glass-panel" id="diagramPanel">
+      <div class="panel-title">State Diagram</div>
+      <div class="diagram-canvas-container">
+        <canvas id="diagramCanvas"></canvas>
+      </div>
+    </section>
+
+    <!-- ===== Center Bottom: Execution Log ===== -->
+    <section class="log-panel glass-panel" id="logPanel">
+      <div class="panel-title">Execution Trace</div>
+      <div class="log-container" id="logContainer">
+        <div class="log-empty">Execute steps to see the computation trace</div>
+      </div>
+    </section>
+
+    <!-- ===== Right Bottom: Result ===== -->
+    <section class="status-panel glass-panel" id="statusPanel">
+      <div class="panel-title">Result</div>
+      <div class="machine-result" id="machineResult"></div>
+      <div class="text-center mt-1" style="min-height: 30px;">
+        <span id="resultHint" style="font-size: 0.78rem; color: var(--text-muted);">
+          Run the machine to see the result
+        </span>
+      </div>
+    </section>
+
+  </div><!-- /main-grid -->
+
+</div><!-- /app -->
+
+<!-- Scripts -->
+<script src="js/engine.js"></script>
+<script src="js/presets.js"></script>
+<script src="js/ui.js"></script>
+
+</body>
+</html>
